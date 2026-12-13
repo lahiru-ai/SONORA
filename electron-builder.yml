@@ -1,0 +1,35 @@
+appId: com.sonora.musicplayer
+productName: SONORA
+copyright: Copyright (c) 2026 SONORA
+directories:
+  output: release
+  buildResources: build
+electronDist: node_modules/electron/dist
+npmRebuild: false
+artifactName: ${productName}-${version}-win-${arch}.${ext}
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - build/icon.png
+  - package.json
+  - LICENSE
+asarUnpack:
+  - node_modules/better-sqlite3/**/*
+win:
+  signAndEditExecutable: false
+  target:
+    - target: zip
+      arch:
+        - x64
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.png
+nsis:
+  artifactName: SONORA-${version}-Setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: SONORA

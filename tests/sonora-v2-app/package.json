@@ -1,0 +1,5 @@
+{
+  "name": "sonora-v2-electron-tests",
+  "version": "1.0.0",
+  "main": "../electron-v2.cjs"
+}

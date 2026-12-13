@@ -1,0 +1,31 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+dist-electron/
+release/
+release-v2.0.0/
+
+# Generated Test Outputs & Temp Files
+tests/*-results.json
+*.log
+*.tmp
+temp/
+
+# Local Databases, Backups & User Data
+*.db
+*.db-wal
+*.db-shm
+backups/
+
+# Environment & Secrets
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

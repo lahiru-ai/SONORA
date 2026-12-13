@@ -1,0 +1,5 @@
+{
+  "name": "sonora-electron-database-tests",
+  "version": "1.0.0",
+  "main": "../electron-database-suite.cjs"
+}
