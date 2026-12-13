@@ -23,10 +23,10 @@ export interface SonoraAPI {
   getArtistTracks: (artistId: number) => Promise<Track[]>;
   getRecentlyAdded: (limit?: number) => Promise<Track[]>;
 
-  selectAndImportFiles: () => Promise<ImportResult | null>;
-  selectAndImportFolder: () => Promise<ImportResult | null>;
-  importPaths: (paths: string[]) => Promise<ImportResult>;
-  scanFolder: (folderPath: string) => Promise<ImportResult>;
+  selectAndImportFiles: (options?: { mediaType?: 'audio' | 'video' | 'all' }) => Promise<ImportResult | null>;
+  selectAndImportFolder: (options?: { mediaType?: 'audio' | 'video' | 'all' }) => Promise<ImportResult | null>;
+  importPaths: (paths: string[], options?: { mediaType?: 'audio' | 'video' | 'all' }) => Promise<ImportResult>;
+  scanFolder: (folderPath: string, options?: { mediaType?: 'audio' | 'video' | 'all' }) => Promise<ImportResult>;
   getImportHistory: (limit?: number) => Promise<ImportHistoryItem[]>;
   getPathForFile: (file: File) => string;
   onImportProgress: (

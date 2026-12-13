@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpDown, Play, RefreshCw, Search } from 'lucide-react';
+import { ArrowUpDown, FileAudio, FolderPlus, Play, RefreshCw, Search } from 'lucide-react';
 import { useAppStore } from '@/stores/useAppStore';
 import { TrackTable } from '@/components/library/TrackTable';
 
 export const LibraryPage: React.FC = () => {
-  const { tracks, genres, playTrack, verifyMissingFiles, navigate } = useAppStore();
+  const { tracks, genres, isImporting, playTrack, verifyMissingFiles, importMedia, navigate } = useAppStore();
   const [filterText, setFilterText] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('all');
   const [sortBy, setSortBy] = useState<'created_at' | 'title' | 'artist' | 'album' | 'duration'>('created_at');
@@ -67,6 +67,22 @@ export const LibraryPage: React.FC = () => {
             className="px-3 py-1.5 rounded-full bg-[#242424] hover:bg-[#2f2f2f] text-xs text-white transition-colors"
           >
             Favorites
+          </button>
+          <button
+            onClick={() => importMedia('files', 'audio')}
+            disabled={isImporting}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1db954] hover:bg-[#1ed760] text-black text-xs font-bold transition-colors disabled:opacity-50"
+          >
+            <FileAudio className="w-3.5 h-3.5" />
+            Import Music
+          </button>
+          <button
+            onClick={() => importMedia('folder', 'audio')}
+            disabled={isImporting}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#242424] hover:bg-[#2f2f2f] text-white text-xs font-medium border border-white/10 transition-colors disabled:opacity-50"
+          >
+            <FolderPlus className="w-3.5 h-3.5 text-[#1db954]" />
+            Import Folder
           </button>
           <button
             onClick={() => verifyMissingFiles()}
@@ -137,7 +153,7 @@ export const LibraryPage: React.FC = () => {
 
       <TrackTable
         tracks={visibleTracks}
-        emptyMessage="No tracks in your library yet. Go to Import Music to add songs."
+        emptyMessage="No tracks in your library yet. Use Import Music or Import Folder above to add songs."
       />
     </div>
   );

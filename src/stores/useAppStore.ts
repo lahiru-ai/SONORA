@@ -4,6 +4,7 @@ import {
   AppSettings,
   Artist,
   EqualizerPreset,
+  ImportResult,
   LyricsData,
   NavPage,
   Playlist,
@@ -37,6 +38,7 @@ interface AppState {
   recentlyPlayed: Track[];
   recentlyAdded: Track[];
   isLoadingLibrary: boolean;
+  isImporting: boolean;
 
   // Playback (Audio)
   currentTrack: Track | null;
@@ -104,6 +106,7 @@ interface AppState {
   toggleFavorite: (trackId: number) => Promise<void>;
   deleteTrack: (trackId: number) => Promise<void>;
   verifyMissingFiles: () => Promise<void>;
+  importMedia: (kind: 'files' | 'folder', mediaType: 'audio' | 'video' | 'all') => Promise<ImportResult | null>;
 
   // Lyrics
   loadLyricsForTrack: (trackId: number) => Promise<void>;
@@ -169,6 +172,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   recentlyPlayed: [],
   recentlyAdded: [],
   isLoadingLibrary: false,
+  isImporting: false,
 
   currentTrack: null,
   queue: [],
@@ -655,6 +659,43 @@ export const useAppStore = create<AppState>((set, get) => ({
       `Verified ${res.checked} local files (${res.missing} missing).`,
       res.missing > 0 ? 'info' : 'success'
     );
+  },
+
+  importMedia: async (kind, mediaType) => {
+    if (!window.sonoraAPI || get().isImporting) return null;
+    set({ isImporting: true });
+    try {
+      const res =
+        kind === 'folder'
+          ? await window.sonoraAPI.selectAndImportFolder({ mediaType })
+          : await window.sonoraAPI.selectAndImportFiles({ mediaType });
+      if (!res) return null;
+
+      if (kind === 'folder') {
+        const updatedSettings = await window.sonoraAPI.getSettings();
+        set({ settings: updatedSettings });
+      }
+      await get().refreshLibrary();
+
+      const label = mediaType === 'audio' ? 'song' : mediaType === 'video' ? 'video' : 'media item';
+      const plural = (n: number) => `${n} ${label}${n === 1 ? '' : 's'}`;
+      if (res.imported > 0) {
+        const dupNote = res.skippedDuplicates > 0 ? `, ${res.skippedDuplicates} duplicate(s) skipped` : '';
+        get().addToast(`Imported ${plural(res.imported)}${dupNote}`, 'success');
+      } else if (res.skippedDuplicates > 0) {
+        get().addToast(`${res.skippedDuplicates} duplicate(s) skipped`, 'info');
+      } else if (res.failed > 0) {
+        get().addToast(`Import failed for ${res.failed} file(s)`, 'error');
+      } else {
+        get().addToast(`No supported ${mediaType === 'all' ? 'media' : mediaType} files found`, 'info');
+      }
+      return res;
+    } catch (err: any) {
+      get().addToast(err?.message || 'Import failed.', 'error');
+      return null;
+    } finally {
+      set({ isImporting: false });
+    }
   },
 
   loadLyricsForTrack: async (trackId) => {

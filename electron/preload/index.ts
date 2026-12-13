@@ -89,10 +89,14 @@ const sonoraAPI = {
   getRecentlyAdded: (limit?: number) => ipcRenderer.invoke(CHANNELS.LIBRARY_GET_RECENT_ADDED, limit),
 
   // Local Media Import
-  selectAndImportFiles: () => ipcRenderer.invoke(CHANNELS.IMPORT_SELECT_FILES),
-  selectAndImportFolder: () => ipcRenderer.invoke(CHANNELS.IMPORT_SELECT_FOLDER),
-  importPaths: (paths: string[]) => ipcRenderer.invoke(CHANNELS.IMPORT_PATHS, paths),
-  scanFolder: (folderPath: string) => ipcRenderer.invoke(CHANNELS.IMPORT_SCAN_FOLDER, folderPath),
+  selectAndImportFiles: (options?: { mediaType?: 'audio' | 'video' | 'all' }) =>
+    ipcRenderer.invoke(CHANNELS.IMPORT_SELECT_FILES, options),
+  selectAndImportFolder: (options?: { mediaType?: 'audio' | 'video' | 'all' }) =>
+    ipcRenderer.invoke(CHANNELS.IMPORT_SELECT_FOLDER, options),
+  importPaths: (paths: string[], options?: { mediaType?: 'audio' | 'video' | 'all' }) =>
+    ipcRenderer.invoke(CHANNELS.IMPORT_PATHS, paths, options),
+  scanFolder: (folderPath: string, options?: { mediaType?: 'audio' | 'video' | 'all' }) =>
+    ipcRenderer.invoke(CHANNELS.IMPORT_SCAN_FOLDER, folderPath, options),
   getImportHistory: (limit?: number) => ipcRenderer.invoke(CHANNELS.IMPORT_GET_HISTORY, limit),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   onImportProgress: (callback: (data: { current: number; total: number; filePath: string }) => void) => {

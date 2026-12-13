@@ -16,7 +16,7 @@ import { formatDuration, formatBytes, getArtworkUrl } from '@/utils/format';
 type VideoSortKey = 'created_at' | 'title' | 'duration' | 'file_size';
 
 export const VideoLibraryPage: React.FC = () => {
-  const { tracks, recentlyPlayed, settings, playVideo, toggleFavorite, deleteTrack, navigate, addToast } =
+  const { tracks, recentlyPlayed, settings, isImporting, playVideo, toggleFavorite, deleteTrack, importMedia, navigate, addToast } =
     useAppStore();
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<VideoSortKey>('created_at');
@@ -75,11 +75,20 @@ export const VideoLibraryPage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => navigate('import')}
-            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1db954] hover:bg-[#1ed760] text-black text-sm font-semibold transition-colors"
+            onClick={() => importMedia('files', 'video')}
+            disabled={isImporting}
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1db954] hover:bg-[#1ed760] text-black text-sm font-semibold transition-colors disabled:opacity-50"
           >
-            <FolderPlus className="w-4 h-4" />
-            Import Videos
+            <Film className="w-4 h-4" />
+            Import Video
+          </button>
+          <button
+            onClick={() => importMedia('folder', 'video')}
+            disabled={isImporting}
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#242424] hover:bg-[#2a2a2a] text-white text-sm font-medium border border-white/10 transition-colors disabled:opacity-50"
+          >
+            <FolderPlus className="w-4 h-4 text-[#1db954]" />
+            Import Folder
           </button>
           <button
             onClick={() => navigate('web-player')}
@@ -192,12 +201,22 @@ export const VideoLibraryPage: React.FC = () => {
               : 'Import local MP4, WebM, MKV, or MOV videos from your PC. SONORA extracts thumbnails, duration, and technical metadata automatically.'}
           </p>
           {!search && (
-            <button
-              onClick={() => navigate('import')}
-              className="px-5 py-2.5 rounded-full bg-[#1db954] hover:bg-[#1ed760] text-black text-sm font-semibold transition-colors"
-            >
-              Import Local Videos
-            </button>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={() => importMedia('files', 'video')}
+                disabled={isImporting}
+                className="px-5 py-2.5 rounded-full bg-[#1db954] hover:bg-[#1ed760] text-black text-sm font-semibold transition-colors disabled:opacity-50"
+              >
+                Import Video
+              </button>
+              <button
+                onClick={() => importMedia('folder', 'video')}
+                disabled={isImporting}
+                className="px-5 py-2.5 rounded-full bg-[#242424] hover:bg-[#2a2a2a] text-white text-sm font-medium border border-white/10 transition-colors disabled:opacity-50"
+              >
+                Import Folder
+              </button>
+            </div>
           )}
         </div>
       ) : (

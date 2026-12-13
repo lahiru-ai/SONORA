@@ -49,7 +49,12 @@ export function isSupportedVideoFile(filePath: string): boolean {
   return SUPPORTED_VIDEO_EXTENSIONS.has(ext);
 }
 
-export function isSupportedMediaFile(filePath: string): boolean {
+export function isSupportedMediaFile(
+  filePath: string,
+  mediaType: 'audio' | 'video' | 'all' = 'all'
+): boolean {
+  if (mediaType === 'audio') return isSupportedAudioFile(filePath);
+  if (mediaType === 'video') return isSupportedVideoFile(filePath);
   const ext = path.extname(filePath).toLowerCase();
   return SUPPORTED_MEDIA_EXTENSIONS.has(ext);
 }
@@ -59,10 +64,17 @@ export function getMediaTypeForFile(filePath: string): 'audio' | 'video' {
 }
 
 export function scanDirectoryForAudio(dirPath: string): string[] {
-  return scanDirectoryForMedia(dirPath);
+  return scanDirectoryForMedia(dirPath, 'audio');
 }
 
-export function scanDirectoryForMedia(dirPath: string): string[] {
+export function scanDirectoryForVideo(dirPath: string): string[] {
+  return scanDirectoryForMedia(dirPath, 'video');
+}
+
+export function scanDirectoryForMedia(
+  dirPath: string,
+  mediaType: 'audio' | 'video' | 'all' = 'all'
+): string[] {
   const results: string[] = [];
   if (!fs.existsSync(dirPath)) return results;
 
@@ -80,7 +92,7 @@ export function scanDirectoryForMedia(dirPath: string): string[] {
       const fullPath = path.join(current, entry.name);
       if (entry.isDirectory()) {
         stack.push(fullPath);
-      } else if (entry.isFile() && isSupportedMediaFile(fullPath)) {
+      } else if (entry.isFile() && isSupportedMediaFile(fullPath, mediaType)) {
         results.push(fullPath);
       }
     }

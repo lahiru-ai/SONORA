@@ -48,6 +48,7 @@ import {
   importM3UPlaylist,
   importMediaFiles,
   importMediaFolder,
+  ImportMediaFilter,
 } from '../audio-import/importer';
 import { isSupportedMediaFile, scanDirectoryForMedia } from '../filesystem/paths';
 import { updateTrayPlaybackState } from '../system/tray';
@@ -96,40 +97,72 @@ export function registerIpcHandlers(ctx: HandlerContext): void {
     return getRecentlyAdded(safeLimit);
   });
 
-  // Local Media Import (Audio + Video)
-  ipcMain.handle(IPC_CHANNELS.IMPORT_SELECT_FILES, async () => {
+function parseImportMediaFilter(options: unknown): ImportMediaFilter {
+  if (options === undefined || options === null) return 'all';
+  const obj = assertPlainObject(options, 'options');
+  if (obj.mediaType === undefined || obj.mediaType === null) return 'all';
+  if (obj.mediaType === 'audio' || obj.mediaType === 'video' || obj.mediaType === 'all') {
+    return obj.mediaType;
+  }
+  throw new Error('Invalid mediaType: expected "audio", "video", or "all".');
+}
+
+const AUDIO_EXTENSIONS = ['mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg', 'opus'];
+const VIDEO_EXTENSIONS = ['mp4', 'webm', 'mkv', 'mov'];
+
+function getDialogFiltersForMedia(mediaFilter: ImportMediaFilter): Electron.FileFilter[] {
+  if (mediaFilter === 'audio') {
+    return [{ name: 'Audio Files', extensions: AUDIO_EXTENSIONS }];
+  }
+  if (mediaFilter === 'video') {
+    return [{ name: 'Video Files', extensions: VIDEO_EXTENSIONS }];
+  }
+  return [
+    { name: 'Media Files (Audio & Video)', extensions: [...AUDIO_EXTENSIONS, ...VIDEO_EXTENSIONS] },
+    { name: 'Audio Files', extensions: AUDIO_EXTENSIONS },
+    { name: 'Video Files', extensions: VIDEO_EXTENSIONS },
+  ];
+}
+
+  // Local Media Import (Audio / Video)
+  ipcMain.handle(IPC_CHANNELS.IMPORT_SELECT_FILES, async (_e, options) => {
+    const mediaFilter = parseImportMediaFilter(options);
     const win = ctx.getMainWindow();
+    const title =
+      mediaFilter === 'audio'
+        ? 'Import Music Files'
+        : mediaFilter === 'video'
+          ? 'Import Video Files'
+          : 'Import Audio & Video Files';
     const res = await dialog.showOpenDialog(win || (undefined as any), {
-      title: 'Import Audio & Video Files',
+      title,
       properties: ['openFile', 'multiSelections'],
-      filters: [
-        {
-          name: 'Media Files (Audio & Video)',
-          extensions: ['mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg', 'opus', 'mp4', 'webm', 'mkv', 'mov'],
-        },
-        {
-          name: 'Audio Files',
-          extensions: ['mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg', 'opus'],
-        },
-        {
-          name: 'Video Files',
-          extensions: ['mp4', 'webm', 'mkv', 'mov'],
-        },
-      ],
+      filters: getDialogFiltersForMedia(mediaFilter),
     });
     if (res.canceled || res.filePaths.length === 0) {
       return null;
     }
 
-    return importMediaFiles(res.filePaths, (current, total, filePath) => {
-      win?.webContents.send(IPC_CHANNELS.IMPORT_PROGRESS, { current, total, filePath });
-    });
+    return importMediaFiles(
+      res.filePaths,
+      (current, total, filePath) => {
+        win?.webContents.send(IPC_CHANNELS.IMPORT_PROGRESS, { current, total, filePath });
+      },
+      mediaFilter
+    );
   });
 
-  ipcMain.handle(IPC_CHANNELS.IMPORT_SELECT_FOLDER, async () => {
+  ipcMain.handle(IPC_CHANNELS.IMPORT_SELECT_FOLDER, async (_e, options) => {
+    const mediaFilter = parseImportMediaFilter(options);
     const win = ctx.getMainWindow();
+    const title =
+      mediaFilter === 'audio'
+        ? 'Import Music Folder'
+        : mediaFilter === 'video'
+          ? 'Import Video Folder'
+          : 'Import Media Folder';
     const res = await dialog.showOpenDialog(win || (undefined as any), {
-      title: 'Import Media Folder',
+      title,
       properties: ['openDirectory'],
     });
     if (res.canceled || res.filePaths.length === 0) {
@@ -145,15 +178,20 @@ export function registerIpcHandlers(ctx: HandlerContext): void {
       saveSettings({ watchedFolders: [...watchedFolders, folderPath] });
     }
 
-    return importMediaFolder(folderPath, (current, total, filePath) => {
-      win?.webContents.send(IPC_CHANNELS.IMPORT_PROGRESS, { current, total, filePath });
-    });
+    return importMediaFolder(
+      folderPath,
+      (current, total, filePath) => {
+        win?.webContents.send(IPC_CHANNELS.IMPORT_PROGRESS, { current, total, filePath });
+      },
+      mediaFilter
+    );
   });
 
-  ipcMain.handle(IPC_CHANNELS.IMPORT_PATHS, async (_e, rawPaths) => {
+  ipcMain.handle(IPC_CHANNELS.IMPORT_PATHS, async (_e, rawPaths, options) => {
     if (!Array.isArray(rawPaths)) {
       throw new Error('Invalid paths: expected array of strings.');
     }
+    const mediaFilter = parseImportMediaFilter(options);
     const win = ctx.getMainWindow();
     const expandedFiles: string[] = [];
     for (const p of rawPaths) {
@@ -162,25 +200,34 @@ export function registerIpcHandlers(ctx: HandlerContext): void {
       try {
         const stat = fs.statSync(resolved);
         if (stat.isDirectory()) {
-          expandedFiles.push(...scanDirectoryForMedia(resolved));
-        } else if (stat.isFile() && isSupportedMediaFile(resolved)) {
+          expandedFiles.push(...scanDirectoryForMedia(resolved, mediaFilter));
+        } else if (stat.isFile() && isSupportedMediaFile(resolved, mediaFilter)) {
           expandedFiles.push(resolved);
         }
       } catch {
         // ignore inaccessible paths
       }
     }
-    return importMediaFiles(expandedFiles, (current, total, filePath) => {
-      win?.webContents.send(IPC_CHANNELS.IMPORT_PROGRESS, { current, total, filePath });
-    });
+    return importMediaFiles(
+      expandedFiles,
+      (current, total, filePath) => {
+        win?.webContents.send(IPC_CHANNELS.IMPORT_PROGRESS, { current, total, filePath });
+      },
+      mediaFilter
+    );
   });
 
-  ipcMain.handle(IPC_CHANNELS.IMPORT_SCAN_FOLDER, async (_e, folderPath) => {
+  ipcMain.handle(IPC_CHANNELS.IMPORT_SCAN_FOLDER, async (_e, folderPath, options) => {
     const validPath = assertString(folderPath, 'folderPath');
+    const mediaFilter = parseImportMediaFilter(options);
     const win = ctx.getMainWindow();
-    return importMediaFolder(validPath, (current, total, filePath) => {
-      win?.webContents.send(IPC_CHANNELS.IMPORT_PROGRESS, { current, total, filePath });
-    });
+    return importMediaFolder(
+      validPath,
+      (current, total, filePath) => {
+        win?.webContents.send(IPC_CHANNELS.IMPORT_PROGRESS, { current, total, filePath });
+      },
+      mediaFilter
+    );
   });
 
   ipcMain.handle(IPC_CHANNELS.IMPORT_GET_HISTORY, (_e, limit) => {

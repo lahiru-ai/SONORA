@@ -28,16 +28,12 @@ export interface ImportSummary {
   tracks: TrackRow[];
 }
 
+export type ImportMediaFilter = 'audio' | 'video' | 'all';
+
 export async function importMediaFiles(
   filePaths: string[],
-  onProgress?: (current: number, total: number, filePath: string) => void
-): Promise<ImportSummary> {
-  return importAudioFiles(filePaths, onProgress);
-}
-
-export async function importAudioFiles(
-  filePaths: string[],
-  onProgress?: (current: number, total: number, filePath: string) => void
+  onProgress?: (current: number, total: number, filePath: string) => void,
+  mediaFilter: ImportMediaFilter = 'all'
 ): Promise<ImportSummary> {
   const summary: ImportSummary = {
     imported: 0,
@@ -49,7 +45,7 @@ export async function importAudioFiles(
 
   const validFiles = filePaths.filter((fp) => {
     try {
-      return fs.existsSync(fp) && fs.statSync(fp).isFile() && isSupportedMediaFile(fp);
+      return fs.existsSync(fp) && fs.statSync(fp).isFile() && isSupportedMediaFile(fp, mediaFilter);
     } catch {
       return false;
     }
@@ -147,19 +143,27 @@ export async function importAudioFiles(
   return summary;
 }
 
-export async function importMediaFolder(
-  folderPath: string,
+export async function importAudioFiles(
+  filePaths: string[],
   onProgress?: (current: number, total: number, filePath: string) => void
 ): Promise<ImportSummary> {
-  const files = scanDirectoryForMedia(folderPath);
-  return importMediaFiles(files, onProgress);
+  return importMediaFiles(filePaths, onProgress, 'audio');
+}
+
+export async function importMediaFolder(
+  folderPath: string,
+  onProgress?: (current: number, total: number, filePath: string) => void,
+  mediaFilter: ImportMediaFilter = 'all'
+): Promise<ImportSummary> {
+  const files = scanDirectoryForMedia(folderPath, mediaFilter);
+  return importMediaFiles(files, onProgress, mediaFilter);
 }
 
 export async function importAudioFolder(
   folderPath: string,
   onProgress?: (current: number, total: number, filePath: string) => void
 ): Promise<ImportSummary> {
-  return importMediaFolder(folderPath, onProgress);
+  return importMediaFolder(folderPath, onProgress, 'audio');
 }
 
 export async function importM3UPlaylist(m3uPath: string): Promise<{
